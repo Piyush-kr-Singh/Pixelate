@@ -1,0 +1,17 @@
+{
+  "name": "Pixelate",
+  "short_name": "Pixelate",
+  "description": "Turn any photo into art made of keyboard symbols. Your photo stays on your computer.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0d1220",
+  "theme_color": "#2f5bea",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
