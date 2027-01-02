@@ -31,6 +31,8 @@ header { padding:14px 24px; background:var(--panel); border-bottom:1px solid var
 h1 { margin:0; font:700 20px ui-monospace, Menlo, monospace; letter-spacing:-.02em; }
 h1 span { color:var(--accent); }
 header p { margin:0; color:var(--muted); }
+.stats { margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:12px; font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.stats::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); flex-shrink:0; }
 main { display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; padding:16px; align-items:start; }
 aside { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; display:grid; gap:18px; }
 h2 { margin:0 0 -8px; font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); }
@@ -64,7 +66,8 @@ canvas.zoom { max-width:none; max-height:none; cursor:zoom-out; }
   .brand { gap:8px; }
   .brand-logo { width:26px; height:26px; }
   h1 { font-size:18px; }
-  header p { font-size:12.5px; line-height:1.35; }
+  header p { font-size:12.5px; line-height:1.35; order:3; flex-basis:100%; }
+  .stats { font-size:11px; padding:3px 8px; gap:5px; }
   main { grid-template-columns:minmax(0,1fr); padding:12px 12px max(16px, env(safe-area-inset-bottom)); gap:12px; }
   #stage { order:-1; position:sticky; top:0; z-index:10; margin:-12px -12px 0; height:clamp(220px, 42svh, 380px); min-height:0; padding:10px; border-inline:0; border-top:0; border-radius:0 0 12px 12px; box-shadow:0 4px 14px rgb(0 0 0 / .1); }
   #stage:has(canvas.zoom) { height:68svh; }
@@ -116,6 +119,7 @@ canvas.zoom { max-width:none; max-height:none; cursor:zoom-out; }
     <h1>Pixel<span>ate</span></h1>
   </div>
   <p>Turn any photo into art made of keyboard symbols. Your photo stays on your computer.</p>
+  <div id="stats" class="stats" hidden aria-live="polite"></div>
 </header>
 <main>
   <aside>
@@ -263,10 +267,44 @@ function save(url, name) {
 function load(file) {
   if (!file) return;
   const next = new Image();
-  next.onload = () => { img = next; $('msg').textContent = ''; render(); URL.revokeObjectURL(next.src); };
+  next.onload = () => { img = next; $('msg').textContent = ''; render(); recordUpload(); URL.revokeObjectURL(next.src); };
   next.onerror = () => { $('msg').textContent = 'Could not read that image. Try a JPG or PNG.'; $('empty').hidden = false; out.hidden = true; };
   next.src = URL.createObjectURL(file);
 }
+const COUNTED_KEY = 'pixelate_counted';
+function showStats(d) {
+  if (!d || typeof d.photos !== 'number' || typeof d.users !== 'number') return;
+  const p = d.photos.toLocaleString(), u = d.users.toLocaleString();
+  const pt = d.photos === 1 ? 'photo' : 'photos';
+  const ut = d.users === 1 ? 'user' : 'users';
+  $('stats').textContent = d.users > 0 ? `${p} ${pt} · ${u} ${ut}` : `${p} ${pt}`;
+  $('stats').hidden = false;
+}
+function loadStats() {
+  if (location.protocol === 'file:') return;
+  fetch('/api/stats', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(showStats)
+    .catch(() => {});
+}
+function recordUpload() {
+  if (location.protocol === 'file:') return;
+  let newUser = true;
+  try { newUser = !localStorage.getItem(COUNTED_KEY); } catch {}
+  fetch('/api/stats', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newUser }),
+  })
+    .then(r => {
+      if (!r.ok) return null;
+      if (newUser) { try { localStorage.setItem(COUNTED_KEY, '1'); } catch {} }
+      return r.json();
+    })
+    .then(showStats)
+    .catch(() => {});
+}
+loadStats();
 $('file').onchange = e => load(e.target.files[0]);
 const stage = $('stage');
 stage.ondragover = e => { e.preventDefault(); stage.classList.add('drag'); };
