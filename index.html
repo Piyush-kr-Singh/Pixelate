@@ -272,13 +272,8 @@ function load(file) {
   next.src = URL.createObjectURL(file);
 }
 const COUNTED_KEY = 'pixelate_counted';
-const MIN_PHOTOS = 25, MIN_USERS = 10;
 function showStats(d) {
   if (!d || typeof d.photos !== 'number' || typeof d.users !== 'number') return;
-  if (d.photos < MIN_PHOTOS && d.users < MIN_USERS) {
-    $('stats').hidden = true;
-    return;
-  }
   const p = d.photos.toLocaleString(), u = d.users.toLocaleString();
   const pt = d.photos === 1 ? 'photo' : 'photos';
   const ut = d.users === 1 ? 'user' : 'users';
